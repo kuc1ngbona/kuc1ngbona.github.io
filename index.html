@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kualitas Air</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: linear-gradient(135deg, #ffffff, #437da9); min-height: 100vh; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .header-img { width: 100%; height: 200px; object-fit: cover; border-radius: 10px; } /* Untuk halaman lain: lebar penuh */
+        .logo-img { width: 150px; height: 150px; object-fit: cover; border-radius: 10px; border: 3px solid white; box-shadow: 0 4px 8px rgba(0,0,0,0.2); display: block; margin: 20px auto; } /* Kotak untuk dashboard dan pelaporan */
+        .sensor-card { background: #f8f9fa; padding: 15px; border-radius: 10px; text-align: center; margin: 10px; }
+        .status { padding: 5px 10px; border-radius: 20px; font-weight: bold; }
+        .green { background: #00b894; color: white; }
+        .yellow { background: #fdcb6e; }
+        .red { background: #e17055; color: white; }
+        .nav-mobile { display: none; position: fixed; bottom: 0; width: 100%; background: white; border-top: 1px solid #ddd; }
+        @media (max-width: 768px) { .nav-desktop { display: none; } .nav-mobile { display: flex; } .container { padding-bottom: 80px; } .logo-img { width: 120px; height: 120px; } }
+    </style>
+</head>
+<body>
+    <!-- Navigasi Desktop -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark nav-desktop">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="fas fa-water"></i> Kualitas Air</a>
+            <div class="navbar-nav ms-auto">
+                <button class="nav-link btn btn-link text-white" onclick="showPage('dashboard-page')">Dashboard</button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('report-page')">Pelaporan</button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('education-page')">Edukasi</button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('settings-page')">Pengaturan</button>
+                <button class="nav-link btn btn-link text-danger" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Konten -->
+    <div class="container mt-4">
+        <!-- Login -->
+        <div id="login-page" class="page active">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <img src="nay/logo.jpeg" alt="Air Bersih" class="logo-img mb-3">
+                    <h2 class="text-center"><i class="fas fa-sign-in-alt"></i> Login</h2>
+                    <input type="email" id="email" class="form-control mb-2" placeholder="Email">
+                    <input type="password" id="password" class="form-control mb-2" placeholder="Password">
+                    <button onclick="login()" class="btn btn-primary w-100 mb-2"><i class="fas fa-key"></i> Login</button>
+                    <button onclick="demoMode()" class="btn btn-secondary w-100 mb-2"><i class="fas fa-play"></i> Masuk Demo</button>
+                    <p class="text-center">Belum punya akun? <a href="#" onclick="showRegister()">Daftar</a></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register -->
+        <div id="register-page" class="page">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <img src="https://cdn.pixabay.com/photo/2017/08/06/12/06/people-2591874_1280.jpg" alt="Registrasi" class="header-img mb-3">
+                    <h2 class="text-center"><i class="fas fa-user-plus"></i> Registrasi</h2>
+                    <input type="text" id="reg-username" class="form-control mb-2" placeholder="Username">
+                    <input type="email" id="reg-email" class="form-control mb-2" placeholder="Email">
+                    <input type="password" id="reg-password" class="form-control mb-2" placeholder="Password">
+                    <button onclick="register()" class="btn btn-primary w-100 mb-2"><i class="fas fa-save"></i> Daftar</button>
+                    <button onclick="showLogin()" class="btn btn-secondary w-100"><i class="fas fa-arrow-left"></i> Kembali</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard-page" class="page">
+            <h2 class="text-center"><i class="fas fa-tachometer-alt"></i> Dashboard Pemantauan</h2>
+            <img src="nay/logo.jpeg" alt="Sensor Air" class="logo-img mb-3"> <!-- Kotak di tengah -->
+            <div class="row" id="sensor-data">
+                <div class="col-md-4"><div class="sensor-card" id="ph"><i class="fas fa-flask"></i> <strong>pH:</strong> <span id="ph-value">7.0</span> <span id="ph-status" class="status green">Aman</span></div></div>
+                <div class="col-md-4"><div class="sensor-card" id="tds"><i class="fas fa-water"></i> <strong>TDS:</strong> <span id="tds-value">30</span> ppm <span id="tds-status" class="status green">Aman</span></div></div>
+                <div class="col-md-4"><div class="sensor-card" id="turbidity"><i class="fas fa-eye"></i> <strong>Kekeruhan:</strong> <span id="turbidity-value">2</span> NTU <span id="turbidity-status" class="status green">Aman</span></div></div>
+            </div>
+            <canvas id="chart" class="mt-3"></canvas>
+        </div>
+
+        <!-- Pelaporan -->
+        <div id="report-page" class="page">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <h2 class="text-center"><i class="fas fa-flag"></i> Pelaporan Masalah</h2>
+                    <img src="nay/laporan.jpeg" alt="Pelaporan Air" class="logo-img mb-3"> <!-- Kotak di tengah -->
+                    <input type="text" id="location" class="form-control mb-2" placeholder="Lokasi">
+                    <textarea id="description" class="form-control mb-2" placeholder="Deskripsi masalah"></textarea>
+                    <input type="file" id="photo" class="form-control mb-2" accept="image/*">
+                    <button onclick="submitReport()" class="btn btn-primary w-100"><i class="fas fa-paper-plane"></i> Kirim Laporan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edukasi -->
+        <div id="education-page" class="page">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <h2 class="text-center"><i class="fas fa-graduation-cap"></i> Edukasi Kualitas Air</h2>
+                    <img src="nay/logo.jpeg" alt="Edukasi Air" class="logo-img mb-3"> <!-- Tetap lebar penuh -->
+                    <p><strong>Standar pH:</strong> pH air minum yang ideal berkisar antara 6.5-8.5. pH di luar rentang ini dapat mempengaruhi rasa dan keamanan air.</p>
+                    <p><strong>TDS dan Kualitas Air:</strong> TDS (Total Dissolved Solids) mengukur jumiah zat terlarut dalam air. Air dengan TDS < 500 ppm dianggap baik untuk diminum.</p>
+                    <p><strong>Kekeruhan Air:</strong> Air yang keruh dapat mengandung partike berbahaya. Kekeruhan di atas 5 NTU memerlukan penyaringan tambahan,</p>
+                    <p><strong>Pentingnya Oksigen Terlarut:</strong> DO (Dissolved Oxygen) penting untuk ekosistem air. Kadar DO> 6 mg/L menunjukkan kualitas air yang baik</p>
+                    <p><strong>Pemeriksaan Berkala:</strong> Lakukan pemeriksaan kualitas air secara rutin, minimal sebulan sekali untuk memastikan keamanan</p> 
+                </div>
+            </div>
+        </div>
+
+        <!-- Pengaturan -->
+        <div id="settings-page" class="page">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <h2 class="text-center"><i class="fas fa-user-cog"></i> Pengaturan Profil</h2>
+                    <img src="nay/logo.jpeg" alt="Pengaturan" class="logo-img mb-3"> <!-- Tetap lebar penuh -->
+                    <input type="text" id="profile-username" class="form-control mb-2" placeholder="Username">
+                    <input type="email" id="profile-email" class="form-control mb-2" placeholder="Email">
+                    <button onclick="updateProfile()" class="btn btn-primary w-100"><i class="fas fa-save"></i> Simpan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigasi Mobile -->
+    <nav class="nav-mobile">
+        <button class="nav-link flex-fill text-center py-2" onclick="showPage('dashboard-page')"><i class="fas fa-tachometer-alt"></i><br>Dashboard</button>
+        <button class="nav-link flex-fill text-center py-2" onclick="showPage('report-page')"><i class="fas fa-exclamation-triangle"></i><br>Pelaporan</button>
+        <button class="nav-link flex-fill text-center py-2" onclick="showPage('education-page')"><i class="fas fa-book"></i><br>Edukasi</button>
+        <button class="nav-link flex-fill text-center py-2" onclick="showPage('settings-page')"><i class="fas fa-cog"></i><br>Pengaturan</button>
+    </nav>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
